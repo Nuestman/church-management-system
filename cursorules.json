@@ -1,0 +1,137 @@
+{
+    "projectName": "Church Management System",
+    "description": "Production-grade, modular church management system with financial, reporting, RBAC, and audit logging features.",
+    "stack": {
+      "frontend": {
+        "framework": "Next.js",
+        "library": "React",
+        "styling": "TailwindCSS",
+        "uiComponents": "shadcn/ui",
+        "animations": "Framer Motion"
+      },
+      "backend": {
+        "framework": "Next.js API routes / Node.js",
+        "database": "PostgreSQL (local dev) / Neon (production)",
+        "orm": "Prisma",
+        "fileStorage": "Local (dev) / Vercel Blob (prod)"
+      }
+    },
+    "rules": [
+      {
+        "id": "security-01",
+        "description": "Always enforce permission-based RBAC. Do not hard-code roles in business logic.",
+        "enforcedOn": ["backend", "frontend"]
+      },
+      {
+        "id": "security-02",
+        "description": "All financial actions must generate audit logs with user, action, entity, entityId, and timestamp.",
+        "enforcedOn": ["backend"]
+      },
+      {
+        "id": "security-03",
+        "description": "Records for income and expenses are immutable after creation unless user has Admin privileges.",
+        "enforcedOn": ["backend"]
+      },
+      {
+        "id": "documentation-01",
+        "description": "Comprehensive documentation must be created for every module before coding it.",
+        "enforcedOn": ["all"]
+      },
+      {
+        "id": "modularity-01",
+        "description": "All modules must be independent and extensible. Avoid tight coupling.",
+        "enforcedOn": ["backend", "frontend"]
+      },
+      {
+        "id": "frontend-01",
+        "description": "Role-aware UI: unauthorized actions should be hidden or disabled in the UI.",
+        "enforcedOn": ["frontend"]
+      },
+      {
+        "id": "frontend-02",
+        "description": "Follow Next.js best practices for pages, API routes, and component structure.",
+        "enforcedOn": ["frontend"]
+      },
+      {
+        "id": "backend-01",
+        "description": "Authorization checks must be enforced at API and service layers for all endpoints.",
+        "enforcedOn": ["backend"]
+      },
+      {
+        "id": "backend-02",
+        "description": "All configurable entities (income types, expense categories, system settings) must be stored in the database and modifiable without redeployment.",
+        "enforcedOn": ["backend"]
+      },
+      {
+        "id": "database-01",
+        "description": "Design database schema to support multi-tenancy, audit logs, and configurable entities.",
+        "enforcedOn": ["backend"]
+      },
+      {
+        "id": "testing-01",
+        "description": "Write tests for critical business logic, especially financial, RBAC, and reporting modules.",
+        "enforcedOn": ["backend"]
+      },
+      {
+        "id": "export-01",
+        "description": "All reports must be exportable in PDF and CSV formats, matching on-screen data.",
+        "enforcedOn": ["backend", "frontend"]
+      },
+      {
+        "id": "performance-01",
+        "description": "System must efficiently handle multi-year financial data without performance degradation.",
+        "enforcedOn": ["backend"]
+      },
+      {
+        "id": "orm-01",
+        "description": "Use Prisma ORM for all standard database operations to ensure type safety, migrations, and maintainability.",
+        "enforcedOn": ["backend"]
+      },
+      {
+        "id": "orm-02",
+        "description": "Use Prisma migrations to evolve the database schema; avoid manual schema changes.",
+        "enforcedOn": ["backend"]
+      },
+      {
+        "id": "orm-03",
+        "description": "Raw SQL queries are allowed only for complex reporting or aggregation, and must be clearly commented.",
+        "enforcedOn": ["backend"]
+      },
+      {
+        "id": "orm-04",
+        "description": "Always use Prisma relation fields for connected entities; avoid manual joins unless necessary.",
+        "enforcedOn": ["backend"]
+      },
+      {
+        "id": "orm-05",
+        "description": "Wrap multiple related database changes in transactions to maintain data integrity.",
+        "enforcedOn": ["backend"]
+      }
+    ],
+    "moduleStructure": {
+      "frontend": [
+        "components/",
+        "pages/",
+        "ui/",
+        "animations/",
+        "hooks/",
+        "styles/"
+      ],
+      "backend": [
+        "api/",
+        "services/",
+        "models/",
+        "controllers/",
+        "middlewares/",
+        "config/",
+        "utils/"
+      ]
+    },
+    "general": {
+      "incrementalBuild": true,
+      "preRequisiteDocumentation": true,
+      "explainArchitecture": true,
+      "highlightExtensionPoints": true
+    }
+  }
+  

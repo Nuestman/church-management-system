@@ -1,0 +1,215 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// Authentication & RBAC
+// ============================================================================
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String
+  name          String?
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  roles         UserRole[]
+  createdIncomes Income[] @relation("IncomeCreator")
+  createdExpenses Expense[] @relation("ExpenseCreator")
+  auditLogs     AuditLog[]
+
+  @@index([email])
+  @@index([isActive])
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  isSystem    Boolean  @default(false) // System roles cannot be deleted
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  users       UserRole[]
+  permissions RolePermission[]
+
+  @@index([name])
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  name        String   @unique // e.g., "income.create", "expense.view"
+  description String?
+  module      String   // e.g., "income", "expense", "report", "config"
+  createdAt   DateTime @default(now())
+
+  // Relations
+  roles       RolePermission[]
+
+  @@index([name])
+  @@index([module])
+}
+
+model RolePermission {
+  id           String     @id @default(cuid())
+  roleId       String
+  permissionId String
+  createdAt    DateTime   @default(now())
+
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@index([roleId])
+  @@index([permissionId])
+}
+
+model UserRole {
+  id        String   @id @default(cuid())
+  userId    String
+  roleId    String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@index([userId])
+  @@index([roleId])
+}
+
+// ============================================================================
+// Financial Domain
+// ============================================================================
+
+model IncomeType {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  incomes     Income[]
+
+  @@index([name])
+  @@index([isActive])
+}
+
+model Income {
+  id          String    @id @default(cuid())
+  amount      Decimal   @db.Decimal(10, 2)
+  description String?
+  date        DateTime
+  incomeTypeId String
+  createdById  String
+  deletedAt   DateTime? // Soft delete (admin only)
+  createdAt   DateTime  @default(now())
+
+  // Relations
+  incomeType  IncomeType @relation(fields: [incomeTypeId], references: [id])
+  createdBy   User       @relation("IncomeCreator", fields: [createdById], references: [id])
+
+  @@index([date])
+  @@index([incomeTypeId])
+  @@index([createdById])
+  @@index([deletedAt])
+}
+
+model ExpenseCategory {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  expenses    Expense[]
+
+  @@index([name])
+  @@index([isActive])
+}
+
+model Expense {
+  id              String    @id @default(cuid())
+  amount          Decimal   @db.Decimal(10, 2)
+  description     String?
+  date            DateTime
+  expenseCategoryId String
+  createdById     String
+  deletedAt       DateTime? // Soft delete (admin only)
+  createdAt       DateTime  @default(now())
+
+  // Relations
+  expenseCategory ExpenseCategory @relation(fields: [expenseCategoryId], references: [id])
+  createdBy       User            @relation("ExpenseCreator", fields: [createdById], references: [id])
+
+  @@index([date])
+  @@index([expenseCategoryId])
+  @@index([createdById])
+  @@index([deletedAt])
+}
+
+// ============================================================================
+// Audit Logging
+// ============================================================================
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?  // Nullable for system actions
+  action    String   // e.g., "create", "update", "delete", "view", "export"
+  entity    String   // e.g., "income", "expense", "user", "role"
+  entityId  String?  // ID of the affected entity
+  metadata  Json?    // Additional context (changes, filters, etc.)
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  // Relations
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([action])
+  @@index([entity])
+  @@index([entityId])
+  @@index([createdAt])
+}
+
+// ============================================================================
+// System Configuration
+// ============================================================================
+
+model SystemConfig {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String   // JSON string for complex values
+  type      String   @default("string") // "string", "number", "boolean", "json"
+  description String?
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@index([key])
+}
+
+// ============================================================================
+// Future: Multi-tenancy support
+// ============================================================================
+// When multi-tenancy is needed, add organizationId to relevant tables:
+// - organizationId String? @map("organization_id")
+// - organization Organization? @relation(fields: [organizationId], references: [id])
+// Then create Organization model with users, roles, etc.
+
